@@ -1,0 +1,2290 @@
+<!DOCTYPE html>
+<html lang="es-419">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Control de acceso en bases de datos NoSQL — Guía interactiva</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --primary-hover: #0353e9;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --error-container: #fff1f1;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-2-container: #e8daff;
+      --data-3: #005d5d;
+      --data-3-container: #d9fbfb;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Shared semantic tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --warning-container: #fcf4d6;
+      --focus: #0f62fe;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-success: 3px solid var(--tertiary);
+      --indicator-error: 3px solid var(--error);
+      --indicator-warn: 3px solid var(--warning);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.25rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Carbon Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .display-title strong {
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      margin: 0 0 var(--space-sm) 0;
+      color: var(--on-surface);
+    }
+    .section-title strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm) 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0 0 var(--space-md) 0;
+      color: var(--on-surface);
+    }
+    .prose-muted {
+      max-width: 65ch;
+      margin: 0 0 var(--space-md) 0;
+      color: var(--on-surface-variant);
+    }
+
+    /* Carbon Layers & Rules */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+    .layer-white {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    /* Header & KPI Strip */
+    .hero {
+      display: grid;
+      gap: var(--space-lg);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+    }
+    .hero-top {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-xl);
+      align-items: end;
+    }
+    .hero-lead {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 58ch;
+      margin: var(--space-md) 0 0 0;
+    }
+    .hero-meta-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--indicator);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .hero-meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xs);
+    }
+    .hero-meta-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+    .hero-meta-val {
+      font-family: var(--font-label);
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      border-bottom: 2px solid var(--outline-variant);
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2.25rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .kpi-desc {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+    }
+
+    /* Section Navigation Index */
+    .toc-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+    }
+    .toc-link {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      text-decoration: none;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .toc-link:hover {
+      background: var(--surface-container-high);
+      text-decoration: underline;
+    }
+
+    /* Buttons (Carbon square corners, >=44px touch target) */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: transparent;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+    }
+    .btn[aria-pressed="true"],
+    .btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Tags (Carbon pill only for tags) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tag-positive {
+      background: var(--tertiary-container);
+      color: var(--on-surface);
+    }
+    .tag-error {
+      background: var(--error-container);
+      color: var(--error);
+    }
+    .tag-warn {
+      background: var(--warning-container);
+      color: var(--on-surface);
+    }
+
+    /* Carbon Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      margin-bottom: var(--space-lg);
+    }
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      margin-bottom: -1px;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+      background: var(--surface-container);
+    }
+
+    /* Inputs & Selects */
+    .controls-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+      margin-bottom: var(--space-lg);
+    }
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .carbon-select {
+      height: 44px;
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      width: 100%;
+      cursor: pointer;
+    }
+
+    /* Tables (Carbon) */
+    .table-wrap {
+      overflow-x: auto;
+      border-bottom: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    table.carbon-table tbody tr {
+      background: var(--background);
+      border-top: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    table.carbon-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+    }
+    table.carbon-table td {
+      padding: var(--space-md);
+      vertical-align: top;
+    }
+
+    /* Asymmetric Layouts */
+    .split-8-4 {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-7-5 {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Notification strips */
+    .notice-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .notice-strip.is-success {
+      border-left: var(--indicator-success);
+    }
+    .notice-strip.is-error {
+      border-left: var(--indicator-error);
+    }
+    .notice-strip.is-warning {
+      border-left: var(--indicator-warn);
+    }
+    .notice-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+    .notice-icon-primary { color: var(--primary); }
+    .notice-icon-success { color: var(--tertiary); }
+    .notice-icon-error { color: var(--error); }
+    .notice-icon-warn { color: var(--warning); }
+
+    /* SVG Diagrams */
+    .svg-stage {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      min-height: 360px;
+      display: grid;
+      align-items: center;
+    }
+    .diagram-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .svg-node-box {
+      fill: var(--surface-container);
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      cursor: pointer;
+      transition: fill var(--dur-micro) var(--ease-out);
+    }
+    .svg-node-box:hover {
+      fill: var(--surface-container-high);
+    }
+    .svg-node-box.is-selected {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .svg-node-box.is-subject {
+      fill: var(--primary-container);
+      stroke: var(--data-1);
+      stroke-width: 2;
+    }
+    .svg-node-box.is-object {
+      fill: var(--data-2-container);
+      stroke: var(--data-2);
+      stroke-width: 2;
+    }
+    .svg-node-box.is-muted {
+      fill: var(--background);
+      stroke: var(--outline-variant);
+      stroke-dasharray: 4 3;
+    }
+    .svg-node-box.is-rp {
+      fill: var(--data-3-container);
+      stroke: var(--data-3);
+      stroke-width: 2;
+    }
+    .svg-text-title {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      fill: var(--on-surface);
+      pointer-events: none;
+    }
+    .svg-text-mono {
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 500;
+      fill: var(--on-surface-variant);
+      pointer-events: none;
+    }
+    .svg-edge {
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .svg-edge-active {
+      stroke: var(--primary);
+      stroke-width: 2.5;
+      fill: none;
+    }
+    .svg-edge-action-allow {
+      stroke: var(--tertiary);
+      stroke-width: 2.5;
+      fill: none;
+    }
+    .svg-edge-action-deny {
+      stroke: var(--error);
+      stroke-width: 2.5;
+      fill: none;
+    }
+    .svg-edge-object {
+      stroke: var(--data-2);
+      stroke-width: 2;
+      fill: none;
+    }
+    .svg-edge-label-bg {
+      fill: var(--background);
+    }
+    .svg-edge-label {
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 500;
+      fill: var(--on-surface);
+    }
+
+    /* Code / Formal Tuple Readout */
+    .mono-block {
+      background: var(--on-surface);
+      color: var(--background);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      line-height: 1.55;
+      padding: var(--space-md);
+      overflow-x: auto;
+      border-left: 3px solid var(--primary);
+    }
+    .mono-inline {
+      font-family: var(--font-label);
+      font-size: 0.875em;
+      background: var(--surface-container-high);
+      padding: 0.1em 0.35em;
+      color: var(--on-surface);
+    }
+
+    /* Level List */
+    .level-list {
+      display: grid;
+      gap: 0;
+    }
+    .level-item {
+      border-top: var(--rule);
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      border-left: 2px solid transparent;
+      min-height: 44px;
+      background: transparent;
+      border-right: 0;
+      border-bottom: 0;
+      text-align: left;
+      width: 100%;
+      font-family: var(--font-body);
+    }
+    .level-item:last-child {
+      border-bottom: var(--rule);
+    }
+    .level-item:hover {
+      background: var(--surface-container-high);
+    }
+    .level-item.is-active {
+      background: var(--background);
+      border-left: var(--indicator);
+    }
+
+    /* Considerations Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .card-wrapper {
+      container-type: inline-size;
+    }
+    .factor-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: 2px solid transparent;
+      border-bottom: var(--rule);
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+      text-align: left;
+      border-top: 0;
+      border-right: 0;
+      width: 100%;
+      min-height: 120px;
+      font-family: var(--font-body);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .factor-card:hover {
+      background: var(--surface-container-high);
+    }
+    .factor-card.is-active {
+      background: var(--background);
+      border: var(--rule);
+      border-left: var(--indicator);
+    }
+    .factor-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .factor-title {
+      font-weight: 600;
+      font-size: 1.0625rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .factor-summary {
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* NLP Pipeline Stepper */
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+    .step-btn {
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      font-family: var(--font-body);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .step-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .step-btn.is-active {
+      background: var(--background);
+      border: var(--rule);
+      border-bottom: var(--indicator);
+    }
+    .token-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background: var(--background);
+      border: var(--rule);
+    }
+    .token-chip {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      border-bottom: 2px solid var(--outline);
+      display: inline-grid;
+      gap: 2px;
+    }
+    .token-chip.is-entity-sub {
+      background: var(--primary-container);
+      border-bottom-color: var(--primary);
+    }
+    .token-chip.is-entity-act {
+      background: var(--tertiary-container);
+      border-bottom-color: var(--tertiary);
+    }
+    .token-chip.is-entity-obj {
+      background: var(--data-2-container);
+      border-bottom-color: var(--data-2);
+    }
+    .token-chip.is-entity-cond {
+      background: var(--warning-container);
+      border-bottom-color: var(--warning);
+    }
+    .token-sub {
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    /* Collapsible details */
+    details.carbon-details {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-top: var(--rule);
+    }
+    details.carbon-details summary {
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      list-style: none;
+    }
+    details.carbon-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+    .source-list {
+      margin: 0;
+      padding-left: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Reveals */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-section.is-pending {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    /* Container & Responsive Queries */
+    @container (max-width: 340px) {
+      .factor-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .hero-top,
+      .split-8-4,
+      .split-7-5,
+      .split-5-7 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .layer {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO / APERTURA -->
+    <header class="hero">
+      <div>
+        <span class="label">Informe técnico interactivo · Seguridad de datos y autorización</span>
+        <h1 class="display-title" style="margin-top: var(--space-sm);">Control de acceso en bases de datos <strong>NoSQL</strong></h1>
+      </div>
+
+      <div class="hero-top">
+        <div>
+          <p class="hero-lead">
+            Las bases de datos no relacionales superan a los sistemas SQL tradicionales en escalabilidad horizontal y velocidad de consulta, pero sacrifican mecanismos nativos de autorización granular. Así es como los modelos de seguridad ABAC, RBAC y federados se adaptan a las cuatro arquitecturas NoSQL.
+          </p>
+          <nav class="toc-strip" aria-label="Navegación de secciones">
+            <a class="toc-link" href="#sec-paradigma">01. RDBMS vs. NoSQL</a>
+            <a class="toc-link" href="#sec-estructuras">02. Árboles y grafos</a>
+            <a class="toc-link" href="#sec-constructor">03. Constructor de reglas</a>
+            <a class="toc-link" href="#sec-federacion">04. Federación con grafos</a>
+            <a class="toc-link" href="#sec-consideraciones">05. 9 Riesgos y NLP</a>
+          </nav>
+        </div>
+
+        <aside class="hero-meta-box" aria-label="Ficha de referencia técnica">
+          <span class="label">Documento base</span>
+          <div class="hero-meta-row">
+            <span>Publicación</span>
+            <span class="hero-meta-val">NIST IR 8504</span>
+          </div>
+          <div class="hero-meta-row">
+            <span>Enfoque central</span>
+            <span class="hero-meta-val">ABAC · RBAC · FGAC</span>
+          </div>
+          <div class="hero-meta-row">
+            <span>Cobertura</span>
+            <span class="hero-meta-val">4 modelos + Multimodelo</span>
+          </div>
+        </aside>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-tile key-tile">
+          <span class="label">Arquitecturas principales</span>
+          <div class="kpi-value">4</div>
+          <span class="kpi-desc">Clave-Valor, Columnas Anchas, Documentos y Grafos</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Profundidad en árboles</span>
+          <div class="kpi-value">5 niveles</div>
+          <span class="kpi-desc">Límite jerárquico para Clave-Valor (4), Columnas Anchas y Documentos</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Profundidad en grafos</span>
+          <div class="kpi-value">Sin límite</div>
+          <span class="kpi-desc">Secuencias arbitrarias de nodos y aristas con políticas incrustadas</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Ejes de ingeniería</span>
+          <div class="kpi-value">9</div>
+          <span class="kpi-desc">De cifrado e inyección $where hasta traducción automática con IA</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECCIÓN 1: RDBMS VS NOSQL Y MULTIMODELO -->
+    <section id="sec-paradigma" class="reveal-section">
+      <div class="section-head">
+        <span class="label">01 · Contexto arquitectónico</span>
+        <h2 class="section-title">La velocidad sin esquema elimina las <strong>defensas nativas de SQL</strong></h2>
+        <p class="prose-muted">
+          Desde finales de la década de 2000, plataformas como Dynamo de Amazon, BigTable de Google, Voldemort de LinkedIn y Cassandra de Facebook impulsaron el modelo NoSQL («no solo SQL») para datos masivos, distribuidos y no estructurados. Pero abandonar las tablas relacionales y las llaves foráneas dejó a la autorización en un segundo plano.
+        </p>
+      </div>
+
+      <div class="split-8-4">
+        <div class="layer" style="padding: 0;">
+          <div style="padding: var(--space-md); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm); border-bottom: var(--rule);">
+            <div>
+              <span class="label">Comparativa estructural</span>
+              <h3 class="subhead" style="margin: 0;">Impacto del modelo de datos en el control de acceso</h3>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm);" role="group" aria-label="Filtrar impacto en seguridad">
+              <button type="button" class="btn btn-ghost is-active" id="btn-cmp-all" onclick="highlightComparison('all')">Ver todo</button>
+              <button type="button" class="btn btn-ghost" id="btn-cmp-fgac" onclick="highlightComparison('fgac')">Riesgo en granularidad</button>
+              <button type="button" class="btn btn-ghost" id="btn-cmp-cons" onclick="highlightComparison('cons')">Riesgo en consistencia</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th scope="col">Dimensión</th>
+                  <th scope="col">RDBMS (SQL)</th>
+                  <th scope="col">NoSQL</th>
+                  <th scope="col">Consecuencia en autorización</th>
+                </tr>
+              </thead>
+              <tbody id="cmp-tbody">
+                <tr data-topic="fgac">
+                  <td><strong>Modelo de datos</strong></td>
+                  <td>Relacional</td>
+                  <td>No relacional</td>
+                  <td>Sin llaves foráneas ni integridad referencial nativa para validar relaciones sujeto-objeto.</td>
+                </tr>
+                <tr data-topic="fgac">
+                  <td><strong>Esquema</strong></td>
+                  <td>Fijo y estructurado</td>
+                  <td>Dinámico y sin esquema</td>
+                  <td>Dificulta el control de acceso fino (FGAC) a nivel de celda; muchas plataformas aplican permisos por base de datos completa o ninguno.</td>
+                </tr>
+                <tr data-topic="fgac">
+                  <td><strong>Consultas</strong></td>
+                  <td>Complejas usando <span class="mono-inline">JOIN</span></td>
+                  <td>No soporta <span class="mono-inline">JOIN</span></td>
+                  <td>Sin vistas estándar (<span class="mono-inline">VIEW</span>) ni lenguaje de consulta común; cada motor exige lógica propia en el middleware.</td>
+                </tr>
+                <tr data-topic="cons">
+                  <td><strong>Escalabilidad</strong></td>
+                  <td>Vertical</td>
+                  <td>Horizontal</td>
+                  <td>Los datos viajan y se replican entre múltiples servidores distribuidos, elevando la exposición en tránsito y en reposo.</td>
+                </tr>
+                <tr data-topic="cons">
+                  <td><strong>Propiedades</strong></td>
+                  <td>ACID (atomicidad, consistencia, aislamiento, durabilidad)</td>
+                  <td>CAP (consistencia eventual, disponibilidad, tolerancia a particiones)</td>
+                  <td>La inconsistencia temporal entre nodos compromete políticas dinámicas como separación de deberes y control de flujo de trabajo.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside style="display: grid; gap: var(--space-md);">
+          <div class="notice-strip is-warning">
+            <div class="notice-head">
+              <i data-lucide="shield-alert" class="notice-icon-warn" aria-hidden="true"></i>
+              <span>Deficiencia de origen</span>
+            </div>
+            <p style="margin: 0; font-size: 0.9375rem;">
+              En modo compartido o por configuración predeterminada, varios sistemas NoSQL permiten cualquier acción a cualquier usuario si no se añade un monitor de políticas externo.
+            </p>
+          </div>
+
+          <div class="layer">
+            <span class="label">Evolución arquitectónica</span>
+            <h3 class="subhead" style="margin-top: var(--space-xs);">El enfoque de bases de datos multimodelo</h3>
+            <p style="margin: 0 0 var(--space-sm) 0; font-size: 0.9375rem;">
+              Para evitar gestionar múltiples motores aislados, las plataformas multimodelo combinan documentos, clave-valor, grafos y capacidades relacionales en un solo sistema unificado.
+            </p>
+            <p style="margin: 0; font-size: 0.875rem; color: var(--on-surface-variant);">
+              Esto reduce los silos de datos y unifica las consultas, aunque exige que la capa de autorización entienda cómo conviven estructuras jerárquicas y grafos bajo un mismo motor.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: ANATOMÍA ESTRUCTURAL (ÁRBOLES VS GRAFOS) -->
+    <section id="sec-estructuras" class="reveal-section">
+      <div class="section-head">
+        <span class="label">02 · Relaciones de datos en NoSQL</span>
+        <h2 class="section-title">Tres modelos se organizan en <strong>árboles de 5 niveles</strong>; solo el grafo rompe la jerarquía</h2>
+        <p class="prose-muted">
+          Para diseñar control de acceso sin esquema fijo, es indispensable mapear cómo se indexan los datos. Los modelos de Clave-Valor, Columnas Anchas y Documentos forman árboles estrictos; el modelo de Grafos opera mediante un grafo dirigido sin límite de profundidad.
+        </p>
+      </div>
+
+      <div class="layer">
+        <div class="tab-bar" role="tablist" aria-label="Modelos de bases de datos NoSQL">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" id="tab-kv" onclick="selectStructureModel('kv')">1. Clave-Valor</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-wc" onclick="selectStructureModel('wc')">2. Columnas Anchas</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-doc" onclick="selectStructureModel('doc')">3. Documentos</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-graph" onclick="selectStructureModel('graph')">4. Grafos</button>
+        </div>
+
+        <div class="split-7-5">
+          <div>
+            <div class="svg-stage" id="structure-svg-container" aria-live="polite"></div>
+            <p style="margin: var(--space-sm) 0 0 0; font-size: 0.875rem; color: var(--on-surface-variant);" id="structure-caption"></p>
+          </div>
+
+          <div style="display: grid; gap: var(--space-md);">
+            <div class="layer-white">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-xs);">
+                <span class="label" id="model-badge-label">Jerarquía en árbol</span>
+                <span class="tag" id="model-depth-tag">Máx. 4 niveles con datos</span>
+              </div>
+              <h3 class="subhead" id="model-detail-title">Modelo Clave-Valor</h3>
+              <p style="margin: 0 0 var(--space-sm) 0; font-size: 0.9375rem;" id="model-detail-desc"></p>
+              <div style="font-size: 0.875rem; color: var(--on-surface-variant);">
+                <strong>Casos de uso frecuentes:</strong> <span id="model-use-cases"></span>
+              </div>
+            </div>
+
+            <div>
+              <span class="label" style="margin-bottom: var(--space-xs);">Inspeccionar nivel o componente (clic para resaltar)</span>
+              <div class="level-list" id="structure-level-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: CONSTRUCTOR DE REGLAS ABAC/RBAC -->
+    <section id="sec-constructor" class="reveal-section">
+      <div class="section-head">
+        <span class="label">03 · Laboratorio de políticas de autorización</span>
+        <h2 class="section-title">Cómo se codifican las reglas <strong>ABAC y RBAC</strong> sobre cada estructura</h2>
+        <p class="prose-muted">
+          Aunque los sistemas NoSQL carecen de un lenguaje estándar de autorización, cualquier política estática basada en atributos de sujeto y objeto puede mapearse mediante rutas de nodos. Prueba cómo cambia la regla formal, la herencia de permisos y el límite de granularidad fina según el modelo elegido.
+        </p>
+      </div>
+
+      <div class="layer">
+        <div class="controls-row">
+          <div class="field-group">
+            <label class="field-label" for="rule-model">Modelo NoSQL objetivo</label>
+            <select class="carbon-select" id="rule-model" onchange="updateRuleBuilder()">
+              <option value="kv">Clave-Valor (Niveles 2–3)</option>
+              <option value="wc">Columnas Anchas (Niveles 2–4)</option>
+              <option value="doc">Documentos (Niveles 2–4)</option>
+              <option value="graph">Grafos (Aristas sin límite)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="rule-granularity">Alcance / Herencia de atributos</label>
+            <select class="carbon-select" id="rule-granularity" onchange="updateRuleBuilder()">
+              <option value="full">Ruta completa (sujeto y archivo específicos)</option>
+              <option value="inherited">Regla heredada (nivel intermedio sin hoja)</option>
+              <option value="embedded">Política incrustada en arista (solo Grafos / comparativa)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="rule-mode">Enfoque de control</label>
+            <select class="carbon-select" id="rule-mode" onchange="updateRuleBuilder()">
+              <option value="abac">ABAC (Atributos de sujeto y objeto)</option>
+              <option value="rbac">RBAC (Capa de nodos/aristas como rol)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="rule-permission">Acción y permiso</label>
+            <select class="carbon-select" id="rule-permission" onchange="updateRuleBuilder()">
+              <option value="allow-read">Conceder · Leer</option>
+              <option value="allow-write">Conceder · Escribir</option>
+              <option value="deny-read">Denegar · Leer (restricción)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="split-7-5">
+          <div style="display: grid; gap: var(--space-md);">
+            <div class="svg-stage" id="rule-svg-stage"></div>
+            <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center;">
+              <span class="tag">Sujeto / Atributos del solicitante</span>
+              <span class="tag" style="background: var(--data-2-container); color: var(--on-surface);">Objeto / Atributos del recurso</span>
+              <span class="tag tag-positive">Acción permitida</span>
+              <span class="tag tag-error">Acción denegada</span>
+            </div>
+          </div>
+
+          <div style="display: grid; gap: var(--space-md);">
+            <div class="layer-white">
+              <span class="label">Política resultante en lenguaje natural</span>
+              <p id="rule-natural-text" style="font-weight: 600; margin: var(--space-xs) 0 0 0; font-size: 1.0625rem;"></p>
+            </div>
+
+            <div>
+              <span class="label" style="margin-bottom: var(--space-xs);">Representación formal (NIST IR 8504)</span>
+              <div class="mono-block" id="rule-formal-code"></div>
+            </div>
+
+            <div class="notice-strip" id="rule-fgac-diagnostic">
+              <div class="notice-head">
+                <i data-lucide="git-branch" class="notice-icon-primary" aria-hidden="true"></i>
+                <span id="rule-diag-title">Diagnóstico de granularidad (FGAC)</span>
+              </div>
+              <p id="rule-diag-body" style="margin: 0; font-size: 0.9375rem;"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 4: FEDERACIÓN CON GRAFOS (APÉNDICE A) -->
+    <section id="sec-federacion" class="reveal-section">
+      <div class="section-head">
+        <span class="label">04 · Aplicación avanzada en redes distribuidas</span>
+        <h2 class="section-title">Los grafos NoSQL unifican políticas locales y globales en <strong>entornos federados</strong></h2>
+        <p class="prose-muted">
+          En redes federadas globales, los Consumidores de Recursos (<span class="mono-inline">RC</span>), Gestores de Recursos (<span class="mono-inline">RM</span>) y Proveedores de Recursos (<span class="mono-inline">RP</span>) deben compartir servicios sin filtrar autorizaciones locales. El modelo de Grafos expresa reglas de disponibilidad y confianza mediante tripletas <span class="mono-inline">(Sujeto, predicado, Objeto)</span>.
+        </p>
+      </div>
+
+      <div class="split-8-4">
+        <div class="layer">
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-md);" role="group" aria-label="Escenarios de federación">
+            <button type="button" class="btn btn-ghost is-active" id="fed-btn-1" onclick="selectFederationScenario(1)">Escenario 1: Ruta directa</button>
+            <button type="button" class="btn btn-ghost" id="fed-btn-2" onclick="selectFederationScenario(2)">Escenario 2: Consolidación multi-RP</button>
+            <button type="button" class="btn btn-ghost" id="fed-btn-3" onclick="selectFederationScenario(3)">Escenario 3: Descubrimiento inter-RM</button>
+          </div>
+
+          <div class="svg-stage" id="federation-svg-stage"></div>
+
+          <div style="margin-top: var(--space-md); display: grid; gap: var(--space-sm);">
+            <span class="label">Flujo operativo del escenario seleccionado</span>
+            <p id="fed-scenario-desc" style="margin: 0; font-size: 0.9375rem;"></p>
+          </div>
+        </div>
+
+        <div style="display: grid; gap: var(--space-md);">
+          <div class="layer">
+            <span class="label">Reglas de confianza en tripletas (Apéndice A)</span>
+            <h3 class="subhead" style="margin-top: var(--space-xs);">Operador en Grafo NoSQL</h3>
+            <div style="display: grid; gap: var(--space-sm); margin-top: var(--space-sm);" role="group" aria-label="Tipo de regla federada">
+              <button type="button" class="btn btn-ghost is-active" id="fed-rule-replace" onclick="selectFedRule('replace')">m4 · Reemplazo (Replace)</button>
+              <button type="button" class="btn btn-ghost" id="fed-rule-cred" onclick="selectFedRule('cred')">m3 · Credencial (Credential)</button>
+              <button type="button" class="btn btn-ghost" id="fed-rule-ref" onclick="selectFedRule('ref')">m5 / c1 · Referencia (Supplement)</button>
+              <button type="button" class="btn btn-ghost" id="fed-rule-med" onclick="selectFedRule('med')">m6 / c2 · Mediación (No conflicto)</button>
+              <button type="button" class="btn btn-ghost" id="fed-rule-const" onclick="selectFedRule('const')">c3 · Restricción temporal (&le; 10 días)</button>
+            </div>
+          </div>
+
+          <div class="layer-white">
+            <span class="label">Tripleta formal en Grafo</span>
+            <div class="mono-block" id="fed-rule-triple" style="margin-top: var(--space-xs);"></div>
+            <p id="fed-rule-explain" style="margin: var(--space-sm) 0 0 0; font-size: 0.875rem; color: var(--on-surface-variant);"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 5: 9 CONSIDERACIONES Y PIPELINE NLP -->
+    <section id="sec-consideraciones" class="reveal-section">
+      <div class="section-head">
+        <span class="label">05 · Ingeniería, amenazas y automatización</span>
+        <h2 class="section-title">Nueve frentes operativos y el rol de la <strong>IA con lenguaje natural</strong></h2>
+        <p class="prose-muted">
+          Implementar control de acceso en NoSQL implica equilibrar rendimiento, consistencia y defensa frente a vulnerabilidades específicas como la inyección en operadores JavaScript o el cifrado preservador de orden en columnas anchas.
+        </p>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-md);" role="group" aria-label="Filtrar consideraciones">
+        <button type="button" class="btn btn-ghost is-active" id="flt-all" onclick="filterConsiderations('all')">Las 9 dimensiones</button>
+        <button type="button" class="btn btn-ghost" id="flt-sec" onclick="filterConsiderations('sec')">Seguridad y cifrado</button>
+        <button type="button" class="btn btn-ghost" id="flt-arch" onclick="filterConsiderations('arch')">Consistencia y arquitectura</button>
+        <button type="button" class="btn btn-ghost" id="flt-ops" onclick="filterConsiderations('ops')">Auditoría, entorno e IA</button>
+      </div>
+
+      <div class="split-7-5" style="margin-bottom: var(--space-2xl);">
+        <div class="card-grid" id="considerations-grid"></div>
+
+        <aside class="layer" id="consideration-detail-panel" style="position: relative;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+            <span class="label" id="cons-detail-idx">4.2 · Seguridad</span>
+            <span class="tag" id="cons-detail-tag">Seguridad y cifrado</span>
+          </div>
+          <h3 class="subhead" id="cons-detail-title">Seguridad en reposo, en tránsito e inyección NoSQL</h3>
+          <p id="cons-detail-body" style="margin: 0 0 var(--space-md) 0; font-size: 0.9375rem;"></p>
+          <div class="notice-strip" id="cons-detail-example-box">
+            <div class="notice-head">
+              <i data-lucide="terminal" class="notice-icon-primary" aria-hidden="true"></i>
+              <span id="cons-detail-ex-label">Mecanismo concreto en fuentes</span>
+            </div>
+            <p id="cons-detail-ex" style="margin: 0; font-size: 0.875rem;"></p>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Sub-módulo 5B: Pipeline NLP de 5 pasos (Sec. 4.8) -->
+      <div class="layer">
+        <div class="section-head" style="margin-bottom: var(--space-md);">
+          <span class="label">Sección 4.8 · Soporte para inteligencia artificial</span>
+          <h3 class="subhead" style="margin: var(--space-xs) 0 0 0;">Cómo un sistema NLP convierte normas en texto plano en reglas booleanas formales</h3>
+        </div>
+
+        <div class="controls-row">
+          <div class="field-group" style="grid-column: 1 / -1;">
+            <label class="field-label" for="nlp-preset">Selecciona una norma o reglamento en lenguaje natural</label>
+            <select class="carbon-select" id="nlp-preset" onchange="updateNlpPipeline()">
+              <option value="0">Ejemplo NIST: «Los empleados de la división de producto deben asistir a un curso de capacitación en seguridad para trabajar en el proyecto X»</option>
+              <option value="1">Política de cifrado: «Los analistas del área financiera pueden consultar registros en columnas anchas solo si el cifrado está activo»</option>
+              <option value="2">Política federada: «Los consumidores externos pueden leer datos de respaldo cuando el proveedor principal no esté disponible»</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pipeline-steps" role="group" aria-label="Pasos del pipeline NLP">
+          <button type="button" class="step-btn is-active" id="nlp-step-1" onclick="selectNlpStep(1)">
+            <span class="label">Paso 01</span>
+            <strong>Segmentación</strong>
+          </button>
+          <button type="button" class="step-btn" id="nlp-step-2" onclick="selectNlpStep(2)">
+            <span class="label">Paso 02</span>
+            <strong>Tokenización</strong>
+          </button>
+          <button type="button" class="step-btn" id="nlp-step-3" onclick="selectNlpStep(3)">
+            <span class="label">Paso 03</span>
+            <strong>Etiquetado POS</strong>
+          </button>
+          <button type="button" class="step-btn" id="nlp-step-4" onclick="selectNlpStep(4)">
+            <span class="label">Paso 04</span>
+            <strong>Entidades</strong>
+          </button>
+          <button type="button" class="step-btn" id="nlp-step-5" onclick="selectNlpStep(5)">
+            <span class="label">Paso 05</span>
+            <strong>Relación y regla</strong>
+          </button>
+        </div>
+
+        <div id="nlp-output-area" style="display: grid; gap: var(--space-md);"></div>
+
+        <details class="carbon-details" style="margin-top: var(--space-md);">
+          <summary>
+            <i data-lucide="chevron-right" aria-hidden="true"></i>
+            <span>¿Por qué los grafos NoSQL facilitan este pipeline de IA?</span>
+          </summary>
+          <p style="margin: var(--space-sm) 0 0 0; font-size: 0.9375rem; color: var(--on-surface-variant);">
+            Según la sección 4.8 del informe NIST IR 8504, las bases de datos NoSQL —especialmente los sistemas basados en grafos— permiten analizar y construir relaciones de orden jerárquico y semántico entre entidades de datos. Esto acelera dos tareas críticas del analista de IA: reconocer si una oración contiene reglas de control de acceso válidas y construir el diccionario y la gramática formal que alimentan al traductor hacia reglas booleanas.
+          </p>
+        </details>
+      </div>
+    </section>
+
+    <!-- FUENTES -->
+    <footer class="doc-footer">
+      <span class="label">Fuentes y atribución</span>
+      <ul class="source-list">
+        <li><strong>NIST Interagency or Internal Report (IR) 8504:</strong> <em>Access Control on NoSQL Databases</em>, Vincent C. Hu, Computer Security Division, Information Technology Laboratory, National Institute of Standards and Technology (mayo de 2024).</li>
+        <li><strong>Couchbase:</strong> <em>Bases de datos multimodelo — Conceptos</em> (consolidación de modelos de documentos, clave-valor, grafos y relacional en una plataforma unificada).</li>
+        <li><strong>SciTePress:</strong> <em>Practical Application of Order-preserving Encryption in Wide Column Stores</em> (aplicación práctica del cifrado preservador de orden sobre almacenes de columnas anchas).</li>
+      </ul>
+    </footer>
+
+  </main>
+
+  <script>
+    /* =====================================================================
+       DATA DEFINITIONS (Grounded in NIST IR 8504, Couchbase, SciTePress)
+       ===================================================================== */
+
+    const STRUCTURE_DATA = {
+      kv: {
+        badge: `Jerarquía en árbol · Modelo Clave-Valor`,
+        depthTag: `4 niveles activos (sin Nivel 5)`,
+        title: `Modelo Clave-Valor`,
+        desc: `Almacena datos sin esquema en pares simples de clave única y valor asociado, equivalente a una tabla relacional de dos columnas que funciona como una tabla hash para recuperación rápida.`,
+        useCases: `Almacenamiento en caché, gestión de sesiones y tablas de clasificación (leaderboards).`,
+        caption: `Figura basada en NIST IR 8504 (Fig. 1 y Fig. 5): en el modelo Clave-Valor no existe descendencia en el nivel 5.`,
+        levels: [
+          { num: 1, name: `Base de datos (Raíz)`, desc: `Nivel superior que agrupa todo el almacén Clave-Valor. Muchas implementaciones aplican autorización solo aquí.` },
+          { num: 2, name: `Tablas / Espacios`, desc: `Agrupaciones lógicas de pares (p. ej., tabla «departamento» o «empresa») usadas como atributos superiores.` },
+          { num: 3, name: `Claves (Keys)`, desc: `Índices únicos tipo hash (p. ej., «grupo» o «sucursal») que conectan al valor final.` },
+          { num: 4, name: `Valores (Values)`, desc: `Hojas del árbol: cadenas simples, números u objetos complejos (p. ej., «usuario x» o «archivo f»).` },
+          { num: 5, name: `Sin descendencia`, desc: `A diferencia de Columnas Anchas y Documentos, el modelo Clave-Valor termina en el Nivel 4 y no posee nivel 5.`, disabled: true }
+        ]
+      },
+      wc: {
+        badge: `Jerarquía en árbol · Modelo de Columnas Anchas`,
+        depthTag: `Hasta 5 niveles jerárquicos`,
+        title: `Modelo de Columnas Anchas`,
+        desc: `Organiza datos en tablas, filas y columnas dinámicas. La clave integra fila, columna y/o marca de tiempo apuntando a una «familia de columnas», lo que permite agregar columnas creando nuevos archivos sin reconstruir toda la tabla.`,
+        useCases: `Búsqueda de bandeja de entrada (como en Facebook con +100M de usuarios), Internet de las Cosas (IoT), gestión de inventarios y big data.`,
+        caption: `Figura basada en NIST IR 8504 (Fig. 2 y Fig. 5): permite añadir columnas dinámicas y admite atributos desde el nivel 2 al 4.`,
+        levels: [
+          { num: 1, name: `Base de datos (Raíz)`, desc: `Contenedor raíz del sistema distribuido de columnas anchas.` },
+          { num: 2, name: `Familias de columnas`, desc: `Equivalente a una tabla relacional (p. ej., «organización» o «empresa»), optimizada para lecturas analíticas rápidas.` },
+          { num: 3, name: `Filas (Rows)`, desc: `Registros indexados dentro de la familia de columnas (p. ej., «departamento» o «división»).` },
+          { num: 4, name: `IDs de columna`, desc: `Identificadores dinámicos de columna (p. ej., «grupo» o «sucursal») que agrupan valores.` },
+          { num: 5, name: `Valores / Celdas anidadas`, desc: `Contenido granular (p. ej., «usuario w» o «archivo f») indexado desde el ID de columna.` }
+        ]
+      },
+      doc: {
+        badge: `Jerarquía en árbol · Modelo de Documentos`,
+        depthTag: `Hasta 5 niveles jerárquicos`,
+        title: `Modelo de Documentos`,
+        desc: `Almacena información estructurada, semiestructurada o no estructurada en documentos (JSON, BSON o XML) agrupados en colecciones sin esquema rígido. Reduce la traducción entre los objetos de la aplicación y la base de datos.`,
+        useCases: `Sistemas de gestión de contenidos (CMS), software de blogs, catálogos de productos y analítica en tiempo real.`,
+        caption: `Figura basada en NIST IR 8504 (Fig. 3 y Fig. 5): cada documento contiene pares campo-valor dinámicos.`,
+        levels: [
+          { num: 1, name: `Base de datos (Raíz)`, desc: `Instancia principal donde residen las colecciones de documentos.` },
+          { num: 2, name: `Colecciones`, desc: `Agrupaciones de documentos sin esquema compartido obligatorio (p. ej., «compañía»).` },
+          { num: 3, name: `Documentos`, desc: `Unidades JSON/BSON/XML identificadas por una clave única para consulta veloz (p. ej., «departamento» o «división»).` },
+          { num: 4, name: `Campos (Fields)`, desc: `Pares campo-valor con cadenas, números, booleanos o arreglos (p. ej., «grupo» o «sucursal»).` },
+          { num: 5, name: `Valores / Subcampos`, desc: `Datos terminales o subobjetos anidados dentro del documento.` }
+        ]
+      },
+      graph: {
+        badge: `Grafo dirigido · Sin jerarquía fija`,
+        depthTag: `Profundidad ilimitada (cíclica)`,
+        title: `Modelo de Grafos`,
+        desc: `Representa la información según sus relaciones mediante nodos (entidades) y aristas dirigidas (vínculos). Permite relaciones cíclicas y consultas optimizadas por algoritmos de ruta más corta.`,
+        useCases: `Gestión de identidad y acceso (IAM), redes sociales, motores de recomendación y gestión de contenidos.`,
+        caption: `Figura basada en NIST IR 8504 (Fig. 4 y Fig. 6): cada nodo puede tener múltiples aristas entrantes y salientes.`,
+        levels: [
+          { num: 1, name: `Nodos de entidad`, desc: `Almacenan objetos o sujetos del dominio (usuarios, grupos, departamentos, archivos, organizaciones).` },
+          { num: 2, name: `Aristas de atributo`, desc: `Vínculos dirigidos que describen pertenencia o contexto («en», «trabaja para», «gestionado por»).` },
+          { num: 3, name: `Aristas de acción permitida`, desc: `Pueden codificar permisos directamente dentro del grafo («puede leer»), incrustando la política en los datos.` },
+          { num: 4, name: `Relaciones cíclicas`, desc: `No están restringidas a un árbol; admiten dependencias cruzadas y múltiples saltos sin límite de niveles.` }
+        ]
+      }
+    };
+
+    const FEDERATION_SCENARIOS = {
+      1: {
+        desc: `Escenario 1 (Enrutamiento directo): La solicitud del Consumidor de Recursos (RC) llega a su Gestor de Recursos (RM 1), quien la reenvía directamente al Proveedor de Recursos conectado (RP 1) sin consultar a otros RMs ni RPs.`
+      },
+      2: {
+        desc: `Escenario 2 (Consolidación parcial): Un solo RP no logra satisfacer la consulta completa. RM 1 consulta en paralelo a RP 1 y RP 2, recolecta los resultados parciales y los consolida antes de responder al RC.`
+      },
+      3: {
+        desc: `Escenario 3 (Descubrimiento inter-RM): RM 1 no tiene enlace directo ni estático con ningún RP que posea el recurso pedido. Invoca protocolos de descubrimiento para intercambiar información con RM 2 y alcanzar a RP 3.`
+      }
+    };
+
+    const FEDERATION_RULES = {
+      replace: {
+        triple: `Nodo(RP S1) ──[ arista: Replace (m4) ]──▶ Nodo(RP S2)`,
+        explain: `Regla de prioridad (m4): Si el proveedor S2 no está disponible, el gestor de recursos debe solicitar el recurso al proveedor S1 como reemplazo.`
+      },
+      cred: {
+        triple: `Nodo(RP S1) ──[ arista: Credential (m3) ]──▶ Nodo(RP S2)`,
+        explain: `Regla de confianza (m3): Establece que los recursos provenientes de S1 cuentan con mayores credenciales o nivel de confianza que los de S2.`
+      },
+      ref: {
+        triple: `Nodo(RP A) ──[ arista: Supplement (m5/c1) ]──▶ Nodos(RP B, C, D)`,
+        explain: `Regla de referencia (m5 / c1): La respuesta de A se compone o complementa con datos de B, C y D, aplicándose lógica booleana (AND, OR, XOR) a nivel de aplicación.`
+      },
+      med: {
+        triple: `Nodo(Dato A) ──[ arista: NoConflict (m6/c2) ]──▶ Nodo(Dato B)`,
+        explain: `Regla de mediación (m6 / c2): Garantiza que la información entregada por un proveedor o gestor no entre en conflicto lógico con otra fuente.`
+      },
+      const: {
+        triple: `Nodo(RM X) ──[ arista: MaxAge <= 10d (c3) ]──▶ Nodo(Recurso)`,
+        explain: `Regla de restricción (c3): Limita la validez de la autorización a condiciones ambientales o temporales, impidiendo confiar en datos con más de 10 días de antigüedad.`
+      }
+    };
+
+    const CONSIDERATIONS = [
+      {
+        id: `fgac`,
+        code: `4.1`,
+        cat: `arch`,
+        catLabel: `Consistencia y arquitectura`,
+        title: `Control de acceso fino (FGAC)`,
+        summary: `Las implementaciones actuales suelen autorizar toda la base o nada, sin control celular como en RDBMS.`,
+        body: `Debido a la naturaleza sin esquema de NoSQL, la autorización suele aplicarse a nivel grueso (base de datos o colección completa). Lograr granularidad a nivel de fila, columna o campo exige codificar políticas, crear monitores de cumplimiento o modificar el esquema y las consultas.`,
+        exLabel: `Estado de madurez`,
+        ex: `A diferencia de los RDBMS con permisos por fila/columna, la integración nativa de FGAC en motores NoSQL heterogéneos sigue siendo un desarrollo en curso.`
+      },
+      {
+        id: `security`,
+        code: `4.2`,
+        cat: `sec`,
+        catLabel: `Seguridad y cifrado`,
+        title: `Seguridad en reposo, tránsito e inyección`,
+        summary: `Cifrado de valores, riesgo de puertas traseras por registros débiles y ataques mediante operadores como $where.`,
+        body: `Al ejecutarse en clústeres distribuidos, los datos en tránsito y en reposo están más expuestos. Algunos sistemas permiten accesos indebidos por registros de auditoría pobres o carecen de autenticación por defecto. Además, motores que usan JavaScript o PHP en el servidor son vulnerables a inyección NoSQL.`,
+        exLabel: `Cifrado e inyección documentados`,
+        ex: `En Clave-Valor se concatenan y cifran valores con llave simétrica en tránsito; en Columnas Anchas se aplica cifrado preservador de orden (OPE) para consultar rangos cifrados. Contra inyecciones, la guía OWASP v4 evalúa exploits sobre el operador «$where» que ejecuta JavaScript arbitrario.`
+      },
+      {
+        id: `query`,
+        code: `4.3`,
+        cat: `arch`,
+        catLabel: `Consistencia y arquitectura`,
+        title: `Falta de lenguaje de consulta estándar`,
+        summary: `Cada base NoSQL usa sintaxis propia y carece de vistas estándar, frenando políticas portables.`,
+        body: `No existe un equivalente universal a SQL para consultar o filtrar en NoSQL. La ausencia de vistas (views) sistemáticas y las diferencias sintácticas impiden escribir una única consulta o regla FGAC reutilizable entre motores distintos, incluso cuando comparten formato JSON.`,
+        exLabel: `Impacto en portabilidad`,
+        ex: `Migrar un conjunto de datos entre dos bases documentales suele requerir manipulación previa y reescritura completa de los filtros de autorización.`
+      },
+      {
+        id: `consistency`,
+        code: `4.4`,
+        cat: `arch`,
+        catLabel: `Consistencia y arquitectura`,
+        title: `Consistencia eventual frente a reglas dinámicas`,
+        summary: `La desincronización entre nodos distribuidos debilita la separación de deberes y el control de flujos.`,
+        body: `Modelos dinámicos como sesiones RBAC, separación de deberes, control de flujo de trabajo o control de n-personas dependen de conocer el estado exacto en tiempo real. Bajo consistencia eventual, un servidor réplica puede no tener la revocación más reciente y conceder acceso indebido.`,
+        exLabel: `Compromiso operativo`,
+        ex: `Si falla un nodo básico se desequilibra la carga; por ello las transacciones financieras críticas aún evitan depender únicamente de consistencia eventual.`
+      },
+      {
+        id: `perf`,
+        code: `4.5`,
+        cat: `arch`,
+        catLabel: `Consistencia y arquitectura`,
+        title: `Equilibrio entre rendimiento y seguridad`,
+        summary: `Muchas bases NoSQL nacen con seguridad mínima o nula para priorizar velocidad extrema.`,
+        body: `El atractivo principal de NoSQL es el alto rendimiento en grandes volúmenes. Agregar cifrado, validación de atributos y filtros por celda introduce latencia. La solución práctica exige desplegar la base en un entorno monitoreado donde seguridad y desempeño se midan conjuntamente.`,
+        exLabel: `Configuración inicial`,
+        ex: `La regla general es no dejar los valores predeterminados de fábrica abiertos, pues priorizan la velocidad sobre la contención de riesgos.`
+      },
+      {
+        id: `audit`,
+        code: `4.6`,
+        cat: `ops`,
+        catLabel: `Auditoría, entorno e IA`,
+        title: `Auditoría y registro de accesos`,
+        summary: `Las herramientas actuales vigilan el rendimiento del clúster más que quién accedió a qué dato.`,
+        body: `La mayoría de los monitores distribuidos reportan uso de CPU, clientes conectados y estado operativo, pero ofrecen soporte limitado para auditoría forense de accesos. Cada tipo de NoSQL exige herramientas específicas según su arquitectura.`,
+        exLabel: `Estrategia en Columnas Anchas`,
+        ex: `En almacenes de columnas anchas la auditoría puede activarse nodo por nodo; habilitarla en todos los nodos maximiza la trazabilidad.`
+      },
+      {
+        id: `env`,
+        code: `4.7`,
+        cat: `ops`,
+        catLabel: `Auditoría, entorno e IA`,
+        title: `Control de condiciones del entorno`,
+        summary: `Las variables situacionales pueden venir de la propia base (riesgo de consistencia) o de fuentes externas.`,
+        body: `Las políticas sensibles al contexto requieren conciencia situacional (hora, ubicación, estado de alerta). Si esas variables se leen desde la propia base NoSQL, aplican los riesgos de consistencia y rendimiento; si vienen de un servicio externo, el canal debe protegerse estrictamente.`,
+        exLabel: `Regla de diseño`,
+        ex: `Fuente interna → vigilar consistencia (4.4) y rendimiento (4.5). Fuente externa → reforzar seguridad de transmisión y validación (4.2).`
+      },
+      {
+        id: `ai`,
+        code: `4.8`,
+        cat: `ops`,
+        catLabel: `Auditoría, entorno e IA`,
+        title: `Soporte para IA y procesamiento NLP`,
+        summary: `Los grafos NoSQL ayudan a traducir leyes y reglamentos en lenguaje natural a reglas formales.`,
+        body: `Los reglamentos, leyes y memorandos están escritos en lenguaje natural. Sistemas de procesamiento de lenguaje natural (NLP) extraen entidades y relaciones para generar reglas booleanas formales, apoyándose en grafos NoSQL para modelar jerarquías y diccionarios.`,
+        exLabel: `Pipeline de 5 fases`,
+        ex: `Segmentación → Tokenización → Etiquetado POS → Reconocimiento de entidades → Extracción de relaciones booleanas.`
+      },
+      {
+        id: `hybrid`,
+        code: `4.9`,
+        cat: `arch`,
+        catLabel: `Consistencia y arquitectura`,
+        title: `Arquitectura híbrida con RDBMS`,
+        summary: `Combinar motores relacionales y NoSQL permite asignar cada flujo de datos al motor más seguro y eficiente.`,
+        body: `No es obligatorio forzar todos los datos hacia un único paradigma. Combinar RDBMS para flujos que exigen consistencia estricta (ACID) y control celular con NoSQL para datos masivos no estructurados aprovecha las fortalezas de ambos sistemas.`,
+        exLabel: `Complemento multimodelo`,
+        ex: `También puede complementarse con plataformas multimodelo para reducir silos sin perder integridad en metadatos críticos de autorización.`
+      }
+    ];
+
+    const NLP_PRESETS = [
+      {
+        sentence: `Los empleados de la división de producto deben asistir a un curso de capacitación en seguridad para trabajar en el proyecto X.`,
+        tokens: [
+          { t: `Los`, pos: `DET`, role: `none` },
+          { t: `empleados`, pos: `NOUN`, role: `sub` },
+          { t: `de`, pos: `ADP`, role: `none` },
+          { t: `la división de producto`, pos: `NP`, role: `sub` },
+          { t: `deben`, pos: `AUX`, role: `none` },
+          { t: `asistir a`, pos: `VERB`, role: `cond` },
+          { t: `curso de capacitación en seguridad`, pos: `NP`, role: `cond` },
+          { t: `para`, pos: `ADP`, role: `none` },
+          { t: `trabajar`, pos: `VERB`, role: `act` },
+          { t: `en`, pos: `ADP`, role: `none` },
+          { t: `el proyecto X`, pos: `PROPN`, role: `obj` }
+        ],
+        tree: `[Oración]\n ├─ Sujeto (NP): [empleados] ← (de) ← [división de producto]\n ├─ Condición (VP): [asistir a] → [capacitación en seguridad]\n └─ Acción/Objeto (PP): [trabajar] → (en) → [proyecto X]`,
+        formal: `(atributo_usuario = empleado de la división de producto)\n  ∧ (operación = trabajar)\n  ∧ (atributo_recurso = proyecto X)\n  ∧ (condición = asistió a capacitación en seguridad)\n  → (permiso = conceder)`
+      },
+      {
+        sentence: `Los analistas del área financiera pueden consultar registros en columnas anchas solo si el cifrado está activo.`,
+        tokens: [
+          { t: `Los`, pos: `DET`, role: `none` },
+          { t: `analistas`, pos: `NOUN`, role: `sub` },
+          { t: `del área financiera`, pos: `NP`, role: `sub` },
+          { t: `pueden`, pos: `AUX`, role: `none` },
+          { t: `consultar`, pos: `VERB`, role: `act` },
+          { t: `registros en columnas anchas`, pos: `NP`, role: `obj` },
+          { t: `solo si`, pos: `SCONJ`, role: `none` },
+          { t: `el cifrado está activo`, pos: `CLAUSE`, role: `cond` }
+        ],
+        tree: `[Oración]\n ├─ Sujeto (NP): [analistas] ← (de) ← [área financiera]\n ├─ Operación (VP): [consultar]\n ├─ Objeto (NP): [registros en columnas anchas]\n └─ Condición (SBAR): [cifrado == activo]`,
+        formal: `(atributo_usuario = analista del área financiera)\n  ∧ (operación = consultar)\n  ∧ (atributo_recurso = registros en columnas anchas)\n  ∧ (condición = cifrado activo)\n  → (permiso = conceder)`
+      },
+      {
+        sentence: `Los consumidores externos pueden leer datos de respaldo cuando el proveedor principal no esté disponible.`,
+        tokens: [
+          { t: `Los`, pos: `DET`, role: `none` },
+          { t: `consumidores externos`, pos: `NP`, role: `sub` },
+          { t: `pueden`, pos: `AUX`, role: `none` },
+          { t: `leer`, pos: `VERB`, role: `act` },
+          { t: `datos de respaldo`, pos: `NP`, role: `obj` },
+          { t: `cuando`, pos: `SCONJ`, role: `none` },
+          { t: `proveedor principal no disponible`, pos: `CLAUSE`, role: `cond` }
+        ],
+        tree: `[Oración]\n ├─ Sujeto (NP): [consumidores externos (RC)]\n ├─ Operación (VP): [leer]\n ├─ Objeto (NP): [datos de respaldo (RP S1)]\n └─ Condición (SBAR): [RP S2 no disponible]`,
+        formal: `(atributo_usuario = consumidor externo)\n  ∧ (operación = leer)\n  ∧ (atributo_recurso = datos de respaldo)\n  ∧ (condición = proveedor principal no disponible)\n  → (permiso = conceder)`
+      }
+    ];
+
+    /* =====================================================================
+       STATE
+       ===================================================================== */
+    let currentStructureModel = `kv`;
+    let currentStructureLevel = 1;
+    let currentFedScenario = 1;
+    let currentFedRule = `replace`;
+    let currentConsFilter = `all`;
+    let currentConsId = `security`;
+    let currentNlpStep = 1;
+
+    /* =====================================================================
+       SECTION 1: RDBMS VS NOSQL FILTER
+       ===================================================================== */
+    function highlightComparison(topic) {
+      const btnIds = [`btn-cmp-all`, `btn-cmp-fgac`, `btn-cmp-cons`];
+      btnIds.forEach(function (id) {
+        const b = document.getElementById(id);
+        if (b) b.classList.remove(`is-active`);
+      });
+      const activeBtn = document.getElementById(`btn-cmp-` + topic);
+      if (activeBtn) activeBtn.classList.add(`is-active`);
+
+      const tbody = document.getElementById(`cmp-tbody`);
+      if (!tbody) return;
+      const rows = tbody.querySelectorAll(`tr`);
+      rows.forEach(function (row) {
+        if (topic === `all`) {
+          row.classList.remove(`is-highlighted`);
+        } else if (row.dataset.topic === topic) {
+          row.classList.add(`is-highlighted`);
+        } else {
+          row.classList.remove(`is-highlighted`);
+        }
+      });
+    }
+
+    /* =====================================================================
+       SECTION 2: STRUCTURE EXPLORER (4 MODELS)
+       ===================================================================== */
+    function selectStructureModel(modelKey) {
+      currentStructureModel = modelKey;
+      currentStructureLevel = 1;
+
+      const tabs = [`kv`, `wc`, `doc`, `graph`];
+      tabs.forEach(function (k) {
+        const t = document.getElementById(`tab-` + k);
+        if (t) t.setAttribute(`aria-selected`, k === modelKey ? `true` : `false`);
+      });
+
+      renderStructureView();
+    }
+
+    function selectStructureLevel(lvlNum) {
+      currentStructureLevel = lvlNum;
+      renderStructureView();
+    }
+
+    function renderStructureView() {
+      const data = STRUCTURE_DATA[currentStructureModel];
+      if (!data) return;
+
+      const badge = document.getElementById(`model-badge-label`);
+      const depth = document.getElementById(`model-depth-tag`);
+      const title = document.getElementById(`model-detail-title`);
+      const desc = document.getElementById(`model-detail-desc`);
+      const uses = document.getElementById(`model-use-cases`);
+      const caption = document.getElementById(`structure-caption`);
+      const listEl = document.getElementById(`structure-level-list`);
+      const svgEl = document.getElementById(`structure-svg-container`);
+
+      if (badge) badge.textContent = data.badge;
+      if (depth) depth.textContent = data.depthTag;
+      if (title) title.textContent = data.title;
+      if (desc) desc.textContent = data.desc;
+      if (uses) uses.textContent = data.useCases;
+      if (caption) caption.textContent = data.caption;
+
+      if (listEl) {
+        let html = ``;
+        data.levels.forEach(function (lv) {
+          const isAct = currentStructureLevel === lv.num ? ` is-active` : ``;
+          html += `<button type="button" class="level-item${isAct}" onclick="selectStructureLevel(${lv.num})">
+            <div style="display:flex; justify-content:space-between; gap:var(--space-sm); align-items:center;">
+              <strong>Nivel ${lv.num} · ${lv.name}</strong>
+              ${lv.disabled ? `<span class="tag tag-neutral">Inexistente</span>` : ``}
+            </div>
+            <span style="font-size:0.875rem; color:var(--on-surface-variant);">${lv.desc}</span>
+          </button>`;
+        });
+        listEl.innerHTML = html;
+      }
+
+      if (svgEl) {
+        svgEl.innerHTML = buildStructureSvg(currentStructureModel, currentStructureLevel);
+      }
+    }
+
+    function buildStructureSvg(modelKey, selectedLevel) {
+      if (modelKey === `graph`) {
+        const c1 = selectedLevel === 1 ? `is-selected` : ``;
+        const c2 = selectedLevel === 2 ? `is-selected` : ``;
+        const c3 = selectedLevel === 3 ? `is-selected` : ``;
+        const c4 = selectedLevel === 4 ? `is-selected` : ``;
+        const edgeCls2 = selectedLevel === 2 ? `svg-edge-active` : `svg-edge`;
+        const edgeCls3 = selectedLevel === 3 ? `svg-edge-action-allow` : `svg-edge`;
+        const edgeCls4 = selectedLevel === 4 ? `svg-edge-object` : `svg-edge`;
+
+        return `<svg class="diagram-svg" viewBox="0 0 640 330" role="img" aria-label="Diagrama de grafo dirigido de relaciones NoSQL">
+          <defs>
+            <marker id="arr-g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="var(--outline)"></path>
+            </marker>
+            <marker id="arr-g-act" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="var(--primary)"></path>
+            </marker>
+          </defs>
+          <!-- Edges -->
+          <path d="M165,95 L290,95" class="${edgeCls2}" marker-end="url(#arr-g)"></path>
+          <path d="M350,125 L350,205" class="${edgeCls2}" marker-end="url(#arr-g)"></path>
+          <path d="M165,235 L290,235" class="${edgeCls3}" marker-end="url(#arr-g)"></path>
+          <path d="M410,95 C490,95 490,235 410,235" class="${edgeCls4}" marker-end="url(#arr-g)"></path>
+          <path d="M110,125 L110,205" class="${edgeCls4}" marker-end="url(#arr-g)"></path>
+
+          <!-- Edge labels -->
+          <rect x="195" y="75" width="66" height="16" class="svg-edge-label-bg"></rect>
+          <text x="228" y="87" text-anchor="middle" class="svg-edge-label">arista: en</text>
+          <rect x="358" y="156" width="96" height="16" class="svg-edge-label-bg"></rect>
+          <text x="406" y="168" text-anchor="middle" class="svg-edge-label">trabaja para</text>
+          <rect x="184" y="216" width="88" height="16" class="svg-edge-label-bg"></rect>
+          <text x="228" y="228" text-anchor="middle" class="svg-edge-label">puede leer</text>
+          <rect x="462" y="156" width="104" height="16" class="svg-edge-label-bg"></rect>
+          <text x="514" y="168" text-anchor="middle" class="svg-edge-label">ciclo sin límite</text>
+
+          <!-- Nodes -->
+          <g onclick="selectStructureLevel(1)">
+            <rect x="45" y="65" width="120" height="60" class="svg-node-box ${c1}"></rect>
+            <text x="105" y="92" text-anchor="middle" class="svg-text-title">Nodo Sujeto</text>
+            <text x="105" y="110" text-anchor="middle" class="svg-text-mono">Usuario x</text>
+          </g>
+          <g onclick="selectStructureLevel(2)">
+            <rect x="290" y="65" width="120" height="60" class="svg-node-box ${c2}"></rect>
+            <text x="350" y="92" text-anchor="middle" class="svg-text-title">Nodo Atributo</text>
+            <text x="350" y="110" text-anchor="middle" class="svg-text-mono">Grupo y</text>
+          </g>
+          <g onclick="selectStructureLevel(3)">
+            <rect x="45" y="205" width="120" height="60" class="svg-node-box ${c3}"></rect>
+            <text x="105" y="232" text-anchor="middle" class="svg-text-title">Nodo Rol / Grupo</text>
+            <text x="105" y="250" text-anchor="middle" class="svg-text-mono">Acción directa</text>
+          </g>
+          <g onclick="selectStructureLevel(4)">
+            <rect x="290" y="205" width="120" height="60" class="svg-node-box ${c4}"></rect>
+            <text x="350" y="232" text-anchor="middle" class="svg-text-title">Nodo Objeto</text>
+            <text x="350" y="250" text-anchor="middle" class="svg-text-mono">Archivo / Org.</text>
+          </g>
+        </svg>`;
+      }
+
+      const labelsMap = {
+        kv: [`Base de datos (L1)`, `Tablas (L2)`, `Claves (L3)`, `Valores (L4)`, `Sin Nivel 5`],
+        wc: [`Base de datos (L1)`, `Familias de columnas (L2)`, `Filas (L3)`, `IDs de columna (L4)`, `Valores / Celdas (L5)`],
+        doc: [`Base de datos (L1)`, `Colecciones (L2)`, `Documentos (L3)`, `Campos (L4)`, `Subcampos / Valores (L5)`]
+      };
+      const lbls = labelsMap[modelKey];
+      const isKv = modelKey === `kv`;
+
+      function boxCls(lvl) {
+        if (lvl === 5 && isKv) return `svg-node-box is-muted`;
+        return selectedLevel === lvl ? `svg-node-box is-selected` : `svg-node-box`;
+      }
+
+      return `<svg class="diagram-svg" viewBox="0 0 640 340" role="img" aria-label="Árbol jerárquico de cinco niveles para ${lbls[0]}">
+        <!-- Connectors L1 to L2 -->
+        <path d="M320,56 L320,76 L170,76 L170,96" class="${selectedLevel <= 2 ? `svg-edge-active` : `svg-edge`}"></path>
+        <path d="M320,56 L320,76 L470,76 L470,96" class="svg-edge"></path>
+        <!-- Connectors L2 to L3 -->
+        <path d="M170,136 L170,158" class="${selectedLevel === 3 ? `svg-edge-active` : `svg-edge`}"></path>
+        <path d="M470,136 L470,158" class="svg-edge"></path>
+        <!-- Connectors L3 to L4 -->
+        <path d="M170,198 L170,220" class="${selectedLevel === 4 ? `svg-edge-active` : `svg-edge`}"></path>
+        <path d="M470,198 L470,220" class="svg-edge"></path>
+        <!-- Connectors L4 to L5 -->
+        <path d="M170,260 L170,282" class="${isKv ? `svg-edge` : (selectedLevel === 5 ? `svg-edge-active` : `svg-edge`)}" ${isKv ? `stroke-dasharray="4 3"` : ``}></path>
+
+        <!-- L1 -->
+        <g onclick="selectStructureLevel(1)">
+          <rect x="200" y="16" width="240" height="40" class="${boxCls(1)}"></rect>
+          <text x="320" y="41" text-anchor="middle" class="svg-text-title">${lbls[0]}</text>
+        </g>
+
+        <!-- L2 -->
+        <g onclick="selectStructureLevel(2)">
+          <rect x="65" y="96" width="210" height="40" class="${boxCls(2)}"></rect>
+          <text x="170" y="121" text-anchor="middle" class="svg-text-title">${lbls[1]}</text>
+          <rect x="365" y="96" width="210" height="40" class="${boxCls(2)}"></rect>
+          <text x="470" y="121" text-anchor="middle" class="svg-text-title">${lbls[1]} (B)</text>
+        </g>
+
+        <!-- L3 -->
+        <g onclick="selectStructureLevel(3)">
+          <rect x="65" y="158" width="210" height="40" class="${boxCls(3)}"></rect>
+          <text x="170" y="183" text-anchor="middle" class="svg-text-title">${lbls[2]}</text>
+          <rect x="365" y="158" width="210" height="40" class="${boxCls(3)}"></rect>
+          <text x="470" y="183" text-anchor="middle" class="svg-text-title">${lbls[2]} (B)</text>
+        </g>
+
+        <!-- L4 -->
+        <g onclick="selectStructureLevel(4)">
+          <rect x="65" y="220" width="210" height="40" class="${boxCls(4)}"></rect>
+          <text x="170" y="245" text-anchor="middle" class="svg-text-title">${lbls[3]}</text>
+          <rect x="365" y="220" width="210" height="40" class="${boxCls(4)}"></rect>
+          <text x="470" y="245" text-anchor="middle" class="svg-text-title">${lbls[3]} (B)</text>
+        </g>
+
+        <!-- L5 -->
+        <g onclick="selectStructureLevel(5)">
+          <rect x="65" y="282" width="210" height="40" class="${boxCls(5)}"></rect>
+          <text x="170" y="307" text-anchor="middle" class="${isKv ? `svg-text-mono` : `svg-text-title`}">${lbls[4]}</text>
+        </g>
+      </svg>`;
+    }
+
+    /* =====================================================================
+       SECTION 3: INTERACTIVE RULE BUILDER (NIST SEC 3.2)
+       ===================================================================== */
+    function updateRuleBuilder() {
+      const mEl = document.getElementById(`rule-model`);
+      const gEl = document.getElementById(`rule-granularity`);
+      const modeEl = document.getElementById(`rule-mode`);
+      const pEl = document.getElementById(`rule-permission`);
+      if (!mEl || !gEl || !modeEl || !pEl) return;
+
+      const model = mEl.value;
+      const gran = gEl.value;
+      const mode = modeEl.value;
+      const perm = pEl.value;
+
+      const isDeny = perm === `deny-read`;
+      const actionVerb = perm === `allow-write` ? `escribir` : `leer`;
+      const permWord = isDeny ? `no puede` : `puede`;
+      const permFormal = isDeny ? `denegar` : `conceder`;
+
+      let natText = ``;
+      let formalText = ``;
+      let diagTitle = ``;
+      let diagBody = ``;
+      let diagClass = `notice-strip`;
+
+      const rolePrefix = mode === `rbac` ? `con el rol asignado en ` : `con atributos en `;
+
+      if (model === `kv`) {
+        if (gran === `embedded`) {
+          natText = `No aplicable de forma nativa en Clave-Valor: el modelo no permite incrustar acciones como aristas dentro del árbol; la regla debe evaluarse externamente.`;
+          formalText = `{ db_clave_valor, (Tabla: departamento z, Clave: grupo y), Valor: usuario x,\n  (Tabla: empresa h, Clave: sucursal g), Valor: archivo f, ${actionVerb}, ${permFormal} }\n// Nota: requiere monitor externo de políticas`;
+          diagTitle = `Límite estructural en Clave-Valor`;
+          diagBody = `Los modelos basados en árboles de clave-valor (niveles 2 y 3) no pueden almacenar acciones como aristas dirigidas. Se requiere un motor externo de políticas o añadir ramas horizontales.`;
+          diagClass = `notice-strip is-warning`;
+        } else if (gran === `inherited`) {
+          natText = `«El usuario x en el grupo y ${permWord} ${actionVerb} los objetos gestionados por la empresa h» (regla parcial por herencia sin especificar hoja de objeto).`;
+          formalText = `{ db_clave_valor,\n  atributos_sujeto: [Clave: grupo y],\n  hoja_sujeto: usuario x,\n  atributos_objeto: [Tabla: empresa h],\n  hoja_objeto: (omitida — herencia),\n  acción: ${actionVerb}, permiso: ${permFormal} }`;
+          diagTitle = `Herencia desde nodos superiores`;
+          diagBody = `Según la sección 3.2.1 de NIST IR 8504, no es obligatorio incluir todos los niveles excepto cuando se especifica la hoja; basta un nodo atributo para que los niveles inferiores hereden el permiso.`;
+          diagClass = isDeny ? `notice-strip is-error` : `notice-strip is-success`;
+        } else {
+          natText = `«El usuario x ${rolePrefix}el grupo y del departamento z ${permWord} ${actionVerb} el archivo f gestionado por la sucursal g de la empresa h».`;
+          formalText = `{ db_clave_valor,\n  atributos_sujeto: [Tabla: departamento z, Clave: grupo y],\n  hoja_sujeto: Valor(usuario x),\n  atributos_objeto: [Tabla: empresa h, Clave: sucursal g],\n  hoja_objeto: Valor(archivo f),\n  acción: ${actionVerb}, permiso: ${permFormal} }`;
+          diagTitle = `Cobertura máxima de Clave-Valor (Niveles 2–3)`;
+          diagBody = `Al carecer de nivel 5, cualquier atributo adicional que exceda Tabla + Clave obliga a crear nuevas tablas o concatenar llaves complejas.`;
+          diagClass = isDeny ? `notice-strip is-error` : `notice-strip`;
+        }
+      } else if (model === `wc` || model === `doc`) {
+        const isWc = model === `wc`;
+        const l2 = isWc ? `Familia de columnas` : `Colección`;
+        const l3 = isWc ? `Fila` : `Documento`;
+        const l4 = isWc ? `ID de columna` : `Campo`;
+        const dbName = isWc ? `db_columnas_anchas` : `db_documentos`;
+
+        if (gran === `embedded`) {
+          natText = `En ${isWc ? `Columnas Anchas` : `Documentos`}, las acciones no son aristas nativas; para incrustar más atributos granulares deben construirse ramas horizontales adicionales en el árbol.`;
+          formalText = `{ ${dbName}, [requiere expansión horizontal de ${l4}],\n  acción: ${actionVerb}, permiso: ${permFormal} }`;
+          diagTitle = `Complejidad por ramificación horizontal`;
+          diagBody = `NIST Sec. 3.2.2 advierte que lograr control más fino que ${l4} obliga a extender ramas horizontalmente, añadiendo complejidad difícil de mantener.`;
+          diagClass = `notice-strip is-warning`;
+        } else if (gran === `inherited`) {
+          natText = `«Cualquier usuario en el grupo x ${permWord} ${actionVerb} objetos que pertenecen a la división h» (los nodos hijos heredan automáticamente el permiso superior).`;
+          formalText = `{ ${dbName},\n  atributos_sujeto: [${l4}: grupo x],\n  hoja_sujeto: (omitida — aplica a todos),\n  atributos_objeto: [${l3}: división h],\n  hoja_objeto: (omitida — herencia),\n  acción: ${actionVerb}, permiso: ${permFormal} }`;
+          diagTitle = `Regla concisa de un solo nodo atributo`;
+          diagBody = `Permite definir políticas rápidas sin enlazar hasta el nivel 5. Los atributos inferiores heredan las autorizaciones de sus ancestros.`;
+          diagClass = isDeny ? `notice-strip is-error` : `notice-strip is-success`;
+        } else {
+          natText = `«El usuario w ${rolePrefix}el grupo x del departamento y en la organización z ${permWord} ${actionVerb} el archivo f gestionado por la sucursal g de la división h en la compañía j».`;
+          formalText = `{ ${dbName},\n  atributos_sujeto: [${l2}: organización z, ${l3}: departamento y, ${l4}: grupo x],\n  hoja_sujeto: Valor(usuario w),\n  atributos_objeto: [${l2}: compañía j, ${l3}: división h, ${l4}: sucursal g],\n  hoja_objeto: Valor(archivo f),\n  acción: ${actionVerb}, permiso: ${permFormal} }`;
+          diagTitle = `Granularidad de 4 niveles (${l2} → ${l4})`;
+          diagBody = `Aprovecha los niveles 2 al 4 descritos en la Fig. 8 de NIST IR 8504. Si se requiere granularidad por debajo de ${l4}, debe reestructurarse el árbol.`;
+          diagClass = isDeny ? `notice-strip is-error` : `notice-strip`;
+        }
+      } else {
+        // GRAPH MODEL
+        if (gran === `embedded`) {
+          natText = `Política incrustada directamente en el grafo: «Usuario x ──[en]──▶ Grupo y ──[${permWord} ${actionVerb}]──▶ Archivo f». No requiere almacén de políticas externo.`;
+          formalText = `Tripleta 1: (Nodo: usuario x) ──[arista: en]──▶ (Nodo: grupo y)\nTripleta 2: (Nodo: grupo y)  ──[arista: ${permWord} ${actionVerb}]──▶ (Nodo: archivo f)\n// Política embebida en la topología (NIST Fig. 10)`;
+          diagTitle = `Ventaja exclusiva del modelo de Grafos`;
+          diagBody = `Las aristas representan tanto atributos como acciones permitidas. La secuencia de enlaces ES la regla, garantizando la granularidad más fina posible sin límites de niveles.`;
+          diagClass = isDeny ? `notice-strip is-error` : `notice-strip is-success`;
+        } else if (gran === `inherited`) {
+          natText = `«Cualquier usuario vinculado a la empresa z ${permWord} ${actionVerb} los objetos que pertenecen a la organización o» (sin especificar nodos hoja).`;
+          formalText = `(Sujeto: * ) ──[trabaja_para]──▶ (Nodo: empresa z)\n(Objeto:  * ) ──[pertenece_a]──▶ (Nodo: organización o)\nPolítica: empresa z ──[${actionVerb} : ${permFormal}]──▶ organización o`;
+          diagTitle = `Flexibilidad en grafos con atributos parciales`;
+          diagBody = `Al igual que en árboles, omitir nodos hoja aplica la regla a todo el subconjunto conectado, y permite usar nodos o aristas como roles RBAC.`;
+          diagClass = isDeny ? `notice-strip is-error` : `notice-strip is-success`;
+        } else {
+          natText = `«El usuario x ${rolePrefix}el grupo y que trabaja para la empresa z ${permWord} ${actionVerb} el archivo f gestionado por el departamento d que pertenece a la organización o».`;
+          formalText = `Ruta Sujeto: (usuario x) ─[en]→ (grupo y) ─[trabaja_para]→ (empresa z)\nRuta Objeto: (archivo f) ─[gestionado_por]→ (depto d) ─[pertenece_a]→ (org o)\nAcción: ${actionVerb} | Permiso: ${permFormal} (NIST Fig. 9)`;
+          diagTitle = `Granularidad ilimitada (NIST Sec. 3.2.3)`;
+          diagBody = `A diferencia de los tres modelos anteriores, los grafos conectan secuencias ilimitadas de aristas y nodos, igualando la granularidad exacta del recurso original.`;
+          diagClass = isDeny ? `notice-strip is-error` : `notice-strip is-success`;
+        }
+      }
+
+      const natEl = document.getElementById(`rule-natural-text`);
+      const codeEl = document.getElementById(`rule-formal-code`);
+      const diagBox = document.getElementById(`rule-fgac-diagnostic`);
+      const diagT = document.getElementById(`rule-diag-title`);
+      const diagB = document.getElementById(`rule-diag-body`);
+      const svgStage = document.getElementById(`rule-svg-stage`);
+
+      if (natEl) natEl.textContent = natText;
+      if (codeEl) codeEl.textContent = formalText;
+      if (diagBox) diagBox.className = diagClass;
+      if (diagT) diagT.textContent = diagTitle;
+      if (diagB) diagB.textContent = diagBody;
+      if (svgStage) svgStage.innerHTML = buildRuleSvg(model, gran, actionVerb, isDeny);
+    }
+
+    function buildRuleSvg(model, gran, actionVerb, isDeny) {
+      const actEdge = isDeny ? `svg-edge-action-deny` : `svg-edge-action-allow`;
+      const actText = isDeny ? `DENEGAR: ${actionVerb}` : `CONCEDER: ${actionVerb}`;
+
+      if (model === `graph`) {
+        if (gran === `embedded`) {
+          return `<svg class="diagram-svg" viewBox="0 0 640 240" role="img" aria-label="Política incrustada mediante arista en Grafo NoSQL">
+            <defs>
+              <marker id="arr-r" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="var(--on-surface)"></path>
+              </marker>
+            </defs>
+            <path d="M165,120 L255,120" class="svg-edge-active" marker-end="url(#arr-r)"></path>
+            <path d="M385,120 L475,120" class="${actEdge}" marker-end="url(#arr-r)"></path>
+
+            <rect x="180" y="98" width="60" height="16" class="svg-edge-label-bg"></rect>
+            <text x="210" y="110" text-anchor="middle" class="svg-edge-label">arista: en</text>
+            <rect x="387" y="98" width="88" height="16" class="svg-edge-label-bg"></rect>
+            <text x="431" y="110" text-anchor="middle" class="svg-edge-label">${actText}</text>
+
+            <rect x="35" y="90" width="130" height="60" class="svg-node-box is-subject"></rect>
+            <text x="100" y="116" text-anchor="middle" class="svg-text-title">Usuario x</text>
+            <text x="100" y="134" text-anchor="middle" class="svg-text-mono">Nodo Sujeto</text>
+
+            <rect x="255" y="90" width="130" height="60" class="svg-node-box is-subject"></rect>
+            <text x="320" y="116" text-anchor="middle" class="svg-text-title">Grupo y</text>
+            <text x="320" y="134" text-anchor="middle" class="svg-text-mono">Atributo / Rol</text>
+
+            <rect x="475" y="90" width="130" height="60" class="svg-node-box is-object"></rect>
+            <text x="540" y="116" text-anchor="middle" class="svg-text-title">Archivo f</text>
+            <text x="540" y="134" text-anchor="middle" class="svg-text-mono">Nodo Objeto</text>
+          </svg>`;
+        }
+
+        const subLeafCls = gran === `inherited` ? `svg-node-box is-muted` : `svg-node-box is-subject`;
+        const objLeafCls = gran === `inherited` ? `svg-node-box is-muted` : `svg-node-box is-object`;
+        return `<svg class="diagram-svg" viewBox="0 0 640 280" role="img" aria-label="Atributos de sujeto y objeto en Grafo NoSQL">
+          <path d="M165,65 L255,65" class="svg-edge-active"></path>
+          <path d="M385,65 L475,65" class="svg-edge-active"></path>
+          <path d="M165,205 L255,205" class="svg-edge-object"></path>
+          <path d="M385,205 L475,205" class="svg-edge-object"></path>
+          <path d="M540,95 L540,175" class="${actEdge}"></path>
+
+          <rect x="462" y="126" width="156" height="18" class="svg-edge-label-bg"></rect>
+          <text x="540" y="139" text-anchor="middle" class="svg-edge-label">${actText}</text>
+
+          <rect x="35" y="35" width="130" height="60" class="${subLeafCls}"></rect>
+          <text x="100" y="61" text-anchor="middle" class="svg-text-title">${gran === `inherited` ? `Cualquiera (*)` : `Usuario x`}</text>
+          <text x="100" y="79" text-anchor="middle" class="svg-text-mono">Sujeto</text>
+
+          <rect x="255" y="35" width="130" height="60" class="svg-node-box is-subject"></rect>
+          <text x="320" y="61" text-anchor="middle" class="svg-text-title">Grupo y</text>
+          <text x="320" y="79" text-anchor="middle" class="svg-text-mono">en</text>
+
+          <rect x="475" y="35" width="130" height="60" class="svg-node-box is-subject"></rect>
+          <text x="540" y="61" text-anchor="middle" class="svg-text-title">Empresa z</text>
+          <text x="540" y="79" text-anchor="middle" class="svg-text-mono">trabaja para</text>
+
+          <rect x="35" y="175" width="130" height="60" class="${objLeafCls}"></rect>
+          <text x="100" y="201" text-anchor="middle" class="svg-text-title">${gran === `inherited` ? `Objetos (*)` : `Archivo f`}</text>
+          <text x="100" y="219" text-anchor="middle" class="svg-text-mono">Objeto</text>
+
+          <rect x="255" y="175" width="130" height="60" class="svg-node-box is-object"></rect>
+          <text x="320" y="201" text-anchor="middle" class="svg-text-title">Depto d</text>
+          <text x="320" y="219" text-anchor="middle" class="svg-text-mono">gestionado por</text>
+
+          <rect x="475" y="175" width="130" height="60" class="svg-node-box is-object"></rect>
+          <text x="540" y="201" text-anchor="middle" class="svg-text-title">Organización o</text>
+          <text x="540" y="219" text-anchor="middle" class="svg-text-mono">pertenece a</text>
+        </svg>`;
+      }
+
+      // Tree models (kv, wc, doc)
+      const isKv = model === `kv`;
+      const isInherited = gran === `inherited`;
+      const subLabels = isKv
+        ? [`Tabla: depto z`, `Clave: grupo y`, `Valor: usuario x`]
+        : [model === `wc` ? `ColFamily: org z` : `Colección: org z`, model === `wc` ? `Fila: depto y` : `Doc: depto y`, model === `wc` ? `Col-ID: grupo x` : `Campo: grupo x`, `Valor: usuario w`];
+      const objLabels = isKv
+        ? [`Tabla: empresa h`, `Clave: sucursal g`, `Valor: archivo f`]
+        : [model === `wc` ? `ColFamily: cía j` : `Colección: cía j`, model === `wc` ? `Fila: división h` : `Doc: división h`, model === `wc` ? `Col-ID: sucursal g` : `Campo: sucursal g`, `Valor: archivo f`];
+
+      let nodesSvg = ``;
+      const count = subLabels.length;
+      const startY = 45;
+      const stepY = count === 3 ? 75 : 58;
+
+      for (let i = 0; i < count; i++) {
+        const y = startY + i * stepY;
+        const mutedSub = isInherited && ((isKv && i === 0) || (!isKv && (i === 0 || i === 1 || i === 3)));
+        const mutedObj = isInherited && ((isKv && (i === 1 || i === 2)) || (!isKv && (i === 0 || i === 2 || i === 3)));
+        if (i < count - 1) {
+          nodesSvg += `<line x1="150" y1="${y + 40}" x2="150" y2="${y + stepY}" class="svg-edge-active"></line>`;
+          nodesSvg += `<line x1="490" y1="${y + 40}" x2="490" y2="${y + stepY}" class="svg-edge-object"></line>`;
+        }
+        nodesSvg += `<rect x="45" y="${y}" width="210" height="40" class="svg-node-box ${mutedSub ? `is-muted` : `is-subject`}"></rect>`;
+        nodesSvg += `<text x="150" y="${y + 25}" text-anchor="middle" class="svg-text-title">${mutedSub ? `(Heredado / omitido)` : subLabels[i]}</text>`;
+
+        nodesSvg += `<rect x="385" y="${y}" width="210" height="40" class="svg-node-box ${mutedObj ? `is-muted` : `is-object`}"></rect>`;
+        nodesSvg += `<text x="490" y="${y + 25}" text-anchor="middle" class="svg-text-title">${mutedObj ? `(Heredado / omitido)` : objLabels[i]}</text>`;
+      }
+
+      const linkY = isInherited ? startY + stepY + 20 : startY + (count - 1) * stepY + 20;
+      return `<svg class="diagram-svg" viewBox="0 0 640 300" role="img" aria-label="Mapeo de atributos en árbol jerárquico NoSQL">
+        <text x="150" y="25" text-anchor="middle" class="svg-text-mono">RUTA DE SUJETO</text>
+        <text x="490" y="25" text-anchor="middle" class="svg-text-mono">RUTA DE OBJETO</text>
+        <line x1="255" y1="${linkY}" x2="385" y2="${linkY}" class="${actEdge}"></line>
+        <rect x="266" y="${linkY - 12}" width="108" height="20" class="svg-edge-label-bg"></rect>
+        <text x="320" y="${linkY + 2}" text-anchor="middle" class="svg-edge-label">${actText}</text>
+        ${nodesSvg}
+      </svg>`;
+    }
+
+    /* =====================================================================
+       SECTION 4: FEDERATION SIMULATOR (APPENDIX A)
+       ===================================================================== */
+    function selectFederationScenario(num) {
+      currentFedScenario = num;
+      [1, 2, 3].forEach(function (n) {
+        const b = document.getElementById(`fed-btn-` + n);
+        if (b) b.classList.toggle(`is-active`, n === num);
+      });
+      renderFederation();
+    }
+
+    function selectFedRule(ruleKey) {
+      currentFedRule = ruleKey;
+      const keys = [`replace`, `cred`, `ref`, `med`, `const`];
+      keys.forEach(function (k) {
+        const b = document.getElementById(`fed-rule-` + k);
+        if (b) b.classList.toggle(`is-active`, k === ruleKey);
+      });
+      renderFederation();
+    }
+
+    function renderFederation() {
+      const descEl = document.getElementById(`fed-scenario-desc`);
+      const svgEl = document.getElementById(`federation-svg-stage`);
+      const tripleEl = document.getElementById(`fed-rule-triple`);
+      const explainEl = document.getElementById(`fed-rule-explain`);
+
+      if (descEl) descEl.textContent = FEDERATION_SCENARIOS[currentFedScenario].desc;
+      if (tripleEl) tripleEl.textContent = FEDERATION_RULES[currentFedRule].triple;
+      if (explainEl) explainEl.textContent = FEDERATION_RULES[currentFedRule].explain;
+      if (svgEl) svgEl.innerHTML = buildFederationSvg(currentFedScenario);
+    }
+
+    function buildFederationSvg(sc) {
+      const eRcRm1 = `svg-edge-active`;
+      const eRm1Rp1 = sc <= 2 ? `svg-edge-active` : `svg-edge`;
+      const eRm1Rp2 = sc === 2 ? `svg-edge-active` : `svg-edge`;
+      const eRm1Rm2 = sc === 3 ? `svg-edge-action-allow` : `svg-edge`;
+      const eRm2Rp3 = sc === 3 ? `svg-edge-action-allow` : `svg-edge`;
+
+      return `<svg class="diagram-svg" viewBox="0 0 640 280" role="img" aria-label="Esquema de federación de recursos entre RC, RM y RP">
+        <!-- Edges -->
+        <path d="M135,140 L215,100" class="${eRcRm1}"></path>
+        <path d="M335,85 L465,55" class="${eRm1Rp1}"></path>
+        <path d="M335,105 L465,140" class="${eRm1Rp2}"></path>
+        <path d="M275,130 L275,185" class="${eRm1Rm2}"></path>
+        <path d="M335,215 L465,215" class="${eRm2Rp3}"></path>
+
+        <!-- Labels -->
+        <rect x="148" y="102" width="52" height="15" class="svg-edge-label-bg"></rect>
+        <text x="174" y="113" text-anchor="middle" class="svg-edge-label">c1-c3</text>
+
+        <rect x="372" y="55" width="52" height="15" class="svg-edge-label-bg"></rect>
+        <text x="398" y="66" text-anchor="middle" class="svg-edge-label">p1-p2</text>
+
+        <rect x="282" y="150" width="90" height="15" class="svg-edge-label-bg"></rect>
+        <text x="327" y="161" text-anchor="middle" class="svg-edge-label">descubrimiento</text>
+
+        <!-- RC -->
+        <rect x="20" y="110" width="115" height="60" class="svg-node-box is-subject"></rect>
+        <text x="77" y="136" text-anchor="middle" class="svg-text-title">RC</text>
+        <text x="77" y="154" text-anchor="middle" class="svg-text-mono">Consumidor</text>
+
+        <!-- RM 1 -->
+        <rect x="215" y="70" width="120" height="60" class="svg-node-box is-selected"></rect>
+        <text x="275" y="96" text-anchor="middle" class="svg-text-title">RM 1</text>
+        <text x="275" y="114" text-anchor="middle" class="svg-text-mono">Gestor (m1-m6)</text>
+
+        <!-- RM 2 -->
+        <rect x="215" y="185" width="120" height="60" class="svg-node-box ${sc === 3 ? `is-selected` : ``}"></rect>
+        <text x="275" y="211" text-anchor="middle" class="svg-text-title">RM 2</text>
+        <text x="275" y="229" text-anchor="middle" class="svg-text-mono">Gestor par</text>
+
+        <!-- RPs -->
+        <rect x="465" y="25" width="150" height="56" class="svg-node-box ${sc <= 2 ? `is-rp` : ``}"></rect>
+        <text x="540" y="50" text-anchor="middle" class="svg-text-title">RP 1</text>
+        <text x="540" y="68" text-anchor="middle" class="svg-text-mono">Proveedor local</text>
+
+        <rect x="465" y="110" width="150" height="56" class="svg-node-box ${sc === 2 ? `is-rp` : ``}"></rect>
+        <text x="540" y="135" text-anchor="middle" class="svg-text-title">RP 2</text>
+        <text x="540" y="153" text-anchor="middle" class="svg-text-mono">Proveedor par</text>
+
+        <rect x="465" y="190" width="150" height="56" class="svg-node-box ${sc === 3 ? `is-rp` : ``}"></rect>
+        <text x="540" y="215" text-anchor="middle" class="svg-text-title">RP 3</text>
+        <text x="540" y="233" text-anchor="middle" class="svg-text-mono">Proveedor remoto</text>
+      </svg>`;
+    }
+
+    /* =====================================================================
+       SECTION 5A: 9 CONSIDERATIONS MATRIX
+       ===================================================================== */
+    function filterConsiderations(cat) {
+      currentConsFilter = cat;
+      [`all`, `sec`, `arch`, `ops`].forEach(function (c) {
+        const b = document.getElementById(`flt-` + c);
+        if (b) b.classList.toggle(`is-active`, c === cat);
+      });
+      renderConsiderationsGrid();
+    }
+
+    function selectConsideration(id) {
+      currentConsId = id;
+      renderConsiderationsGrid();
+      renderConsiderationDetail();
+    }
+
+    function renderConsiderationsGrid() {
+      const grid = document.getElementById(`considerations-grid`);
+      if (!grid) return;
+
+      const list = CONSIDERATIONS.filter(function (c) {
+        return currentConsFilter === `all` || c.cat === currentConsFilter;
+      });
+
+      let html = ``;
+      list.forEach(function (item) {
+        const act = item.id === currentConsId ? ` is-active` : ``;
+        html += `<div class="card-wrapper">
+          <button type="button" class="factor-card${act}" onclick="selectConsideration('${item.id}')">
+            <div class="factor-head">
+              <span class="label">Sec. ${item.code}</span>
+              <span class="tag tag-neutral">${item.catLabel}</span>
+            </div>
+            <h4 class="factor-title">${item.title}</h4>
+            <p class="factor-summary">${item.summary}</p>
+          </button>
+        </div>`;
+      });
+      grid.innerHTML = html;
+    }
+
+    function renderConsiderationDetail() {
+      const item = CONSIDERATIONS.find(function (c) { return c.id === currentConsId; }) || CONSIDERATIONS[0];
+      const idxEl = document.getElementById(`cons-detail-idx`);
+      const tagEl = document.getElementById(`cons-detail-tag`);
+      const titleEl = document.getElementById(`cons-detail-title`);
+      const bodyEl = document.getElementById(`cons-detail-body`);
+      const exLblEl = document.getElementById(`cons-detail-ex-label`);
+      const exEl = document.getElementById(`cons-detail-ex`);
+
+      if (idxEl) idxEl.textContent = `Sec. ${item.code} · Detalle`;
+      if (tagEl) tagEl.textContent = item.catLabel;
+      if (titleEl) titleEl.textContent = item.title;
+      if (bodyEl) bodyEl.textContent = item.body;
+      if (exLblEl) exLblEl.textContent = item.exLabel;
+      if (exEl) exEl.textContent = item.ex;
+    }
+
+    /* =====================================================================
+       SECTION 5B: NLP 5-STEP PIPELINE (SEC 4.8)
+       ===================================================================== */
+    function selectNlpStep(stepNum) {
+      currentNlpStep = stepNum;
+      [1, 2, 3, 4, 5].forEach(function (s) {
+        const b = document.getElementById(`nlp-step-` + s);
+        if (b) b.classList.toggle(`is-active`, s === stepNum);
+      });
+      updateNlpPipeline();
+    }
+
+    function updateNlpPipeline() {
+      const sel = document.getElementById(`nlp-preset`);
+      const out = document.getElementById(`nlp-output-area`);
+      if (!sel || !out) return;
+
+      const idx = parseInt(sel.value, 10) || 0;
+      const preset = NLP_PRESETS[idx];
+
+      if (currentNlpStep === 1) {
+        out.innerHTML = `<div class="layer-white">
+          <span class="label">1. Segmentación de oraciones (lista de cadenas)</span>
+          <div class="mono-block" style="margin-top:var(--space-xs);">["${preset.sentence}"]</div>
+        </div>`;
+      } else if (currentNlpStep === 2) {
+        let chips = ``;
+        preset.tokens.forEach(function (tk) {
+          chips += `<span class="token-chip"><span>${tk.t}</span></span>`;
+        });
+        out.innerHTML = `<div>
+          <span class="label" style="margin-bottom:var(--space-xs);">2. Tokenización (lista de listas de cadenas)</span>
+          <div class="token-cloud">${chips}</div>
+        </div>`;
+      } else if (currentNlpStep === 3) {
+        let chips = ``;
+        preset.tokens.forEach(function (tk) {
+          chips += `<span class="token-chip"><span>${tk.t}</span><span class="token-sub">${tk.pos}</span></span>`;
+        });
+        out.innerHTML = `<div>
+          <span class="label" style="margin-bottom:var(--space-xs);">3. Etiquetado gramatical (Part-of-Speech tagging)</span>
+          <div class="token-cloud">${chips}</div>
+        </div>`;
+      } else if (currentNlpStep === 4) {
+        let chips = ``;
+        preset.tokens.forEach(function (tk) {
+          let cls = ``;
+          let lbl = tk.pos;
+          if (tk.role === `sub`) { cls = ` is-entity-sub`; lbl = `SUJETO`; }
+          else if (tk.role === `act`) { cls = ` is-entity-act`; lbl = `ACCIÓN`; }
+          else if (tk.role === `obj`) { cls = ` is-entity-obj`; lbl = `OBJETO`; }
+          else if (tk.role === `cond`) { cls = ` is-entity-cond`; lbl = `CONDICIÓN`; }
+          chips += `<span class="token-chip${cls}"><span>${tk.t}</span><span class="token-sub">${lbl}</span></span>`;
+        });
+        out.innerHTML = `<div style="display:grid; gap:var(--space-md);">
+          <div>
+            <span class="label" style="margin-bottom:var(--space-xs);">4. Reconocimiento de entidades (fragmentación sintáctica)</span>
+            <div class="token-cloud">${chips}</div>
+          </div>
+          <div class="mono-block">${preset.tree}</div>
+        </div>`;
+      } else {
+        out.innerHTML = `<div>
+          <span class="label" style="margin-bottom:var(--space-xs);">5. Reconocimiento de relaciones → Regla booleana formal</span>
+          <div class="mono-block">${preset.formal}</div>
+        </div>`;
+      }
+    }
+
+    /* =====================================================================
+       INIT & SCROLL REVEAL
+       ===================================================================== */
+    function initPage() {
+      renderStructureView();
+      updateRuleBuilder();
+      renderFederation();
+      renderConsiderationsGrid();
+      renderConsiderationDetail();
+      updateNlpPipeline();
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+
+      const sections = document.querySelectorAll(`.reveal-section`);
+      if (`IntersectionObserver` in window) {
+        const obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.remove(`is-pending`);
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+        sections.forEach(function (sec) {
+          obs.observe(sec);
+        });
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initPage);
+  </script>
+</body>
+</html>
